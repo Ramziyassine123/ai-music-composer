@@ -6,6 +6,7 @@ import { Midi } from '@tonejs/midi';
 // because release callbacks for notes that are sounding can still fire
 // after a stop and would throw "Synth was already disposed".
 let synth = null;
+let lead = null;      // the melody, when a file has one
 let part = null;
 let stopTimer = null;
 
@@ -17,6 +18,18 @@ const getSynth = () => {
         }).toDestination();
     }
     return synth;
+};
+
+// A brighter, singing sound for the melody so it stands out from the chords
+const getLead = () => {
+    if (!lead) {
+        lead = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.03, decay: 0.15, sustain: 0.7, release: 0.35 },
+            volume: -4,
+        }).toDestination();
+    }
+    return lead;
 };
 
 export const stopPlayback = () => {
@@ -33,6 +46,9 @@ export const stopPlayback = () => {
     if (synth) {
         synth.releaseAll();
     }
+    if (lead) {
+        lead.releaseAll();
+    }
 };
 
 // Plays a MIDI Blob. Resolves with the duration in seconds once
@@ -45,18 +61,22 @@ export const playMidiData = async (midiBlob, onEnd) => {
     const midi = new Midi(await midiBlob.arrayBuffer());
     const events = [];
     midi.tracks.forEach((track) => {
+        const isMelody = track.name === 'Melody' || track.instrument.number === 73;
         track.notes.forEach((note) => {
             events.push({
                 time: note.time,
                 name: note.name,
                 duration: note.duration,
                 velocity: note.velocity,
+                melody: isMelody,
             });
         });
     });
 
-    const instrument = getSynth();
+    const chords = getSynth();
+    const melody = getLead();
     part = new Tone.Part((time, note) => {
+        const instrument = note.melody ? melody : chords;
         instrument.triggerAttackRelease(note.name, note.duration, time, note.velocity);
     }, events).start(0);
     Tone.Transport.start('+0.1');

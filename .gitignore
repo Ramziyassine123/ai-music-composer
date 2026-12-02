@@ -32,3 +32,4 @@ frontend/build/
 # Generated training data and the data-prep environment
 **/data/keys.json
 abcvenv/
+**/data/chord_themes.json

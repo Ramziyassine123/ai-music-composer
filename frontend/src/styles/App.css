@@ -173,3 +173,121 @@
         align-items: center;
     }
 }
+/* Tabs (Chords / Melody) */
+.tabs {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-top: 1.5rem;
+}
+
+.tab {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    padding: 0.5rem 1.6rem;
+    border-radius: 25px;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.tab.active {
+    background: rgba(255, 255, 255, 0.35);
+    font-weight: bold;
+}
+
+/* Chord progression display */
+.hint {
+    opacity: 0.85;
+    font-size: 0.95rem;
+}
+
+.chord-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 1.5rem;
+}
+
+.chord-section {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    justify-content: center;
+    align-items: center;
+}
+
+.section-name {
+    font-weight: bold;
+    opacity: 0.8;
+    min-width: 1.5rem;
+}
+
+.chord-chip {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    padding: 0.3rem 0.7rem;
+    font-weight: 600;
+}
+
+/* Structure picker and custom builder */
+.group-title {
+    margin: 0.4rem 0 0 0;
+    text-align: left;
+    font-size: 0.95rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.75;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+    padding-bottom: 0.3rem;
+}
+
+.outline {
+    font-size: 0.95rem;
+    opacity: 0.9;
+    line-height: 1.6;
+}
+
+.link-btn {
+    background: none;
+    border: none;
+    color: white;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 0.95rem;
+    padding: 0.2rem 0.4rem;
+}
+
+.builder {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.builder-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    justify-content: center;
+    align-items: center;
+}
+
+.builder-row select {
+    min-width: 0;
+    width: auto;
+}
+
+.builder-number {
+    min-width: 1.4rem;
+    opacity: 0.7;
+}
+
+.icon-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    border-radius: 6px;
+    width: 2rem;
+    cursor: pointer;
+}

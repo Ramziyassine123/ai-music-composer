@@ -20,11 +20,26 @@ import os
 from typing import Literal, Optional
 from pydantic import BaseModel, Field
 from model import MusicLSTM
+import chord_api
 from midi_utils import MidiProcessor, tonality_of, STYLES
 
 # Pitch the melody starts on (before transposing to the key): folk tunes sit
 # around middle C, the top line of piano music an octave higher
 SEED_PITCH = {'folk': 60, 'classical': 72}
+
+# Extra sampling rules per style, chosen by measuring generated melodies against
+# the training data. Folk tunes need none. Piano is different: the melody line
+# pulled from piano performances is erratic (see midi_utils.py), so a freely
+# sampled melody holds notes for many seconds and jumps around the keyboard.
+#   temp_scale: multiplies the Creativity slider. The model is uncertain about
+#     piano notes, so below ~1.0 it almost always picks "keep holding"; 1.1
+#     gives about as many notes per second as the real pieces.
+#   max_hold / max_rest: longest run of HOLD / REST steps (0.125 s each).
+#   max_leap: largest jump between consecutive notes, in semitones.
+STYLE_SAMPLING = {
+    'folk': {'temp_scale': 1.0, 'max_hold': None, 'max_rest': None, 'max_leap': None},
+    'classical': {'temp_scale': 1.1, 'max_hold': 16, 'max_rest': 5, 'max_leap': 9},
+}
 
 app = FastAPI(title="AI Music Composer API")
 
@@ -37,7 +52,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Chord-Progression"],
 )
+app.include_router(chord_api.router)
 
 # Global variables for model and processor
 model = None
@@ -62,6 +79,8 @@ async def load_model():
     global model, processor
 
     try:
+        chord_api.load_chord_model(device)
+
         # The processor holds the tokenizer settings used in training; loading
         # the same one guarantees tokens mean the same thing here
         with open('saved_models/processor.pkl', 'rb') as f:
@@ -81,6 +100,7 @@ async def load_model():
                                          map_location=device))
         model.to(device)
         model.eval()
+        chord_api.set_melody(model, processor)     # the chord page writes melodies with it too
 
         print("Model loaded successfully!")
 
@@ -132,14 +152,24 @@ async def generate_music(request: GenerationRequest):
         if request.stay_in_key:
             banned += processor.out_of_key_tokens('C', request.mode)
 
+        rules = STYLE_SAMPLING[request.style]
+        max_runs = {}
+        if rules['max_hold'] is not None:
+            max_runs[processor.HOLD_TOKEN] = rules['max_hold']
+        if rules['max_rest'] is not None:
+            max_runs[processor.REST_TOKEN] = rules['max_rest']
+
         generated_tokens = model.generate(
             start_sequence=start_sequence,
             length=request.length,
-            temperature=request.temperature,
+            temperature=request.temperature * rules['temp_scale'],
             device=device,
             banned_tokens=banned,
             mode=tonality_of(request.mode),
-            style=STYLES.index(request.style)
+            style=STYLES.index(request.style),
+            max_runs=max_runs or None,
+            first_pitch_token=processor.SPECIAL_TOKENS,
+            max_leap=rules['max_leap']
         )
 
         # Convert to MIDI
